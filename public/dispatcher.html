@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<meta name="robots" content="noindex">
+<title>Пульт диспетчера 109 — Кызылорда</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+(function(){try{var t=window.Telegram&&Telegram.WebApp,d=t&&t.initData?t.colorScheme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;document.documentElement.dataset.theme=d?"dark":"light"}catch(e){}})();
+/* Если пульт и портал в разных проектах Vercel: window.API_BASE="https://<проект-с-api>.vercel.app"; window.DATA_URL="https://<портал>/reports.json" */
+window.API_BASE=window.API_BASE||"";
+</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--bg:#f4f1e8;--ink:#12302f;--mut:#5d6f6c;--line:#e0dac9;--card:#fffdf8;--soft:#f6f2e7;--acc:#0f6b66;--onacc:#fff;--hot:#c8372d;
+--warnbg:#fff4e2;--warnbd:#f1c987;--warnfg:#7a4a05;--sh:0 1px 2px rgba(18,48,47,.06),0 10px 28px rgba(18,48,47,.08);--r:16px}
+:root[data-theme=dark]{--bg:#0e1c1b;--ink:#eae6da;--mut:#9fb3af;--line:#2a4341;--card:#162b29;--soft:#1b3432;--acc:#5ec4bb;--onacc:#06211f;--hot:#ff6b5e;
+--warnbg:#3a2c12;--warnbd:#6b5122;--warnfg:#f4d9a3;--sh:0 1px 2px rgba(0,0,0,.3),0 10px 28px rgba(0,0,0,.35)}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;height:100vh;overflow:hidden;-webkit-text-size-adjust:100%}
+@supports(height:100dvh){body{height:100dvh}}
+small,.mut{color:var(--mut)}
+button{font:inherit;color:inherit}
+h2,h3{margin:0}
+.hide{display:none!important}
+
+/* шапка */
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top));border-bottom:1px solid var(--line);background:var(--card)}
+.logo{width:34px;height:34px;border-radius:10px;background:var(--acc);color:var(--onacc);display:grid;place-items:center;font-weight:800;font-size:13px;letter-spacing:.5px;flex:none}
+.brand{min-width:0}.brand b{display:block;font-size:16px;line-height:1.2}.brand small{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hr{margin-left:auto;display:flex;gap:8px;align-items:center;min-width:0}
+#who{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+.sm{padding:7px 12px;border:1px solid var(--line);background:var(--card);border-radius:10px;cursor:pointer;font-size:14px;white-space:nowrap}
+.sm:hover{border-color:var(--acc)}.sm.dng{color:var(--hot)}
+
+/* раскладка */
+main{flex:1;display:flex;min-height:0}
+.mapwrap{position:relative;flex:1;min-width:0}
+#map{position:absolute;inset:0;background:var(--soft)}
+aside{width:440px;max-width:50vw;overflow-y:auto;overscroll-behavior:contain;padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom));border-left:1px solid var(--line);background:var(--bg)}
+
+/* легенда */
+.legend{position:absolute;left:12px;bottom:26px;z-index:1000;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;box-shadow:var(--sh);font-size:12.5px;max-width:230px}
+.legend b{display:block;font-size:12px;margin-bottom:6px}
+.legend div{display:flex;align-items:center;gap:8px;line-height:1.9}
+.legend i,.lv i{display:inline-block;width:12px;height:12px;border-radius:50%;flex:none;border:2px solid rgba(0,0,0,.25)}
+
+/* карточки и поля */
+input[type=text],input:not([type]),input[type=password],textarea,select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);outline:0;transition:border-color .15s,box-shadow .15s}
+input:focus,textarea:focus,select:focus{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 22%,transparent)}
+textarea{resize:vertical;min-height:88px}
+.btn{margin-top:14px;width:100%;padding:13px;border:0;border-radius:12px;background:var(--acc);color:var(--onacc);font-weight:700;font-size:15px;cursor:pointer;transition:transform .05s,opacity .15s}
+.btn:active{transform:scale(.99)}.btn:disabled{opacity:.55;cursor:default}
+.err{color:var(--hot);font-size:14px;margin-top:10px;min-height:0}
+.err:empty{display:none}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* списки обращений */
+.it{border:1px solid var(--line);border-radius:var(--r);padding:14px;background:var(--card);box-shadow:var(--sh);margin-bottom:12px;position:relative}
+.it.clk{cursor:pointer}.it.sel{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.ith{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
+.tag{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--soft);border:1px solid var(--line);font-size:12.5px;font-weight:600}
+.tag.em{background:var(--hot);border-color:var(--hot);color:#fff}
+.st0{background:#dbeafe;border-color:#bfdbfe;color:#1e3a8a}.st1{background:#fef3c7;border-color:#fde68a;color:#78350f}.st2{background:#ede9fe;border-color:#ddd6fe;color:#4c1d95}.st3{background:#dcfce7;border-color:#bbf7d0;color:#14532d}.st4{background:#e5e7eb;border-color:#d1d5db;color:#374151}
+.itt{font-weight:700;font-size:15.5px;line-height:1.3;word-break:break-word}
+.itm{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mut);margin-top:10px}
+.empty{text-align:center;color:var(--mut);padding:26px 10px;border:1px dashed var(--line);border-radius:var(--r)}
+
+/* вход */
+#login{position:fixed;inset:0;z-index:3000;background:var(--bg);display:flex;align-items:flex-start;justify-content:center;padding:20px 16px;overflow-y:auto}
+#lf{width:100%;max-width:420px;margin:auto;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px;box-shadow:var(--sh)}
+#lf .top{display:flex;gap:12px;align-items:center;margin-bottom:6px}#lf h2{font-size:21px;line-height:1.2}
+
+/* прочее */
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom));z-index:2500;display:flex;flex-direction:column;gap:8px;width:min(92vw,380px);pointer-events:none}
+#toast div{background:var(--ink);color:var(--bg);padding:11px 14px;border-radius:12px;font-size:14px;box-shadow:var(--sh)}
+.leaflet-popup-content{margin:12px 14px;font:14px/1.45 system-ui,sans-serif;min-width:170px}
+.pp{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px}
+@keyframes pulse{0%{stroke-width:2;stroke-opacity:1}100%{stroke-width:26;stroke-opacity:0}}
+path.pulse{animation:pulse 1.2s ease-out 3}
+
+header .live{font-size:12px;color:var(--mut);white-space:nowrap}.live i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#16a34a;margin-right:5px;animation:bl 1.6s infinite}
+@keyframes bl{50%{opacity:.25}}
+.kpi4{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.kpi4 div{border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--card);box-shadow:var(--sh)}
+.kpi4 b{display:block;font-size:24px;line-height:1.15}.kpi4 small{font-size:11.5px;display:block}.kpi4 .k2{color:var(--hot);font-weight:700}
+.kpi4 div.hot{border-color:var(--hot)}
+.bulk{width:100%;margin:0 0 10px;padding:13px;border:0;border-radius:12px;background:#111827;color:#fff;font-weight:700;font-size:14.5px;cursor:pointer}
+:root[data-theme=dark] .bulk{background:var(--acc);color:var(--onacc)}.bulk:disabled{opacity:.5;cursor:default}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.pills button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 11px;font-size:13px;cursor:pointer;font-weight:600}
+.pills button.on{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
+.pri{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:800;font-size:12.5px;color:#fff}
+.pri.p0{background:#18181b}.pri.p1{background:#dc2626}.pri.p2{background:#ca8a04}.pri.p3{background:#2563eb}
+.tag.hot{background:#f97316;border-color:#ea580c;color:#fff}.tag.rep{background:#fde68a;border-color:#fcd34d;color:#78350f}
+.it.fresh{border-left:5px solid #16a34a;animation:fr 1.6s ease-out 2}@keyframes fr{0%{box-shadow:0 0 0 4px rgba(22,163,74,.5)}100%{box-shadow:var(--sh)}}
+.ai{margin-top:10px;border:1px solid var(--acc);border-radius:14px;padding:10px 12px;background:color-mix(in srgb,var(--acc) 7%,var(--card))}
+.ai h5{margin:0 0 6px;font-size:12px;letter-spacing:.4px;text-transform:uppercase;color:var(--acc)}
+.vg{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:13px}.vg span{color:var(--mut);font-size:11.5px;display:block}.vg b{font-size:13.5px}
+.conf{height:6px;border-radius:4px;background:var(--line);margin-top:3px;overflow:hidden}.conf i{display:block;height:100%;background:var(--acc)}
+.box{margin-top:8px;padding:9px 11px;border-radius:12px;background:var(--soft);font-size:13.5px}.box b{display:block;font-size:11.5px;color:var(--mut);margin-bottom:2px}
+.why{font-size:12px;color:var(--mut);margin-top:6px}.late{color:var(--hot);font-weight:700}
+.acts{display:grid;gap:8px;margin-top:10px}.acts .btn{margin-top:0;padding:12px}
+.qs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.qs button{padding:9px 4px;border:1px solid var(--line);background:var(--card);border-radius:10px;font-size:12.5px;font-weight:600;cursor:pointer}
+.qs button.on{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
+details{margin-top:8px;font-size:13px}summary{cursor:pointer;color:var(--mut);padding:4px 0}
+details .g2{margin-top:4px}details label{margin:8px 0 4px;font-size:12.5px}details textarea{min-height:60px}
+#boot{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:2400;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;box-shadow:var(--sh)}
+.legend i.ringh{border-color:#f97316;border-width:3px;background:transparent}
+
+/* ЭКРАН ТОЛЬКО ДЛЯ TELEGRAM MINI APP (смартфон) */
+body.tg-app{font-size:14px;line-height:1.38}
+body.tg-app header{padding:6px 10px;padding-top:max(6px,env(safe-area-inset-top));gap:8px}
+body.tg-app .logo{width:28px;height:28px;font-size:11.5px;border-radius:8px}
+body.tg-app .brand b{font-size:14px}
+body.tg-app .brand small,body.tg-app #who{display:none}
+body.tg-app .sm{padding:5px 8px;font-size:12px;border-radius:8px}
+body.tg-app main{flex-direction:column}
+body.tg-app .mapwrap{flex:0 0 28%;min-height:155px;max-height:190px}
+body.tg-app aside{width:100%;max-width:none;flex:1;border-left:0;border-top:1px solid var(--line);padding:8px 10px;padding-bottom:max(10px,env(safe-area-inset-bottom));border-radius:14px 14px 0 0;margin-top:-10px;position:relative;z-index:1100;box-shadow:0 -4px 14px rgba(0,0,0,.12)}
+body.tg-app .legend{left:6px;right:6px;bottom:14px;max-width:none;padding:5px 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-radius:10px}
+body.tg-app .legend b{margin:0;font-size:10.5px;flex:1 1 100%}
+body.tg-app .legend div{line-height:1.25;gap:4px;font-size:11px}
+body.tg-app .kpi4 b{font-size:18px}
+body.tg-app .bulk{padding:9px 10px;font-size:13px;margin-bottom:7px}
+body.tg-app .it{padding:9px 10px;margin-bottom:8px;border-radius:12px}
+
+@media(max-width:820px){
+ body{font-size:15px}
+ header{padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top))}
+ .brand small,#who{display:none}
+ main{flex-direction:column}
+ .mapwrap{flex:0 0 40%;min-height:230px}
+ aside{width:100%;max-width:none;flex:1;border-left:0;border-top:1px solid var(--line);padding:12px;padding-bottom:max(14px,env(safe-area-inset-bottom));border-radius:18px 18px 0 0;margin-top:-14px;position:relative;z-index:1100;box-shadow:0 -6px 18px rgba(0,0,0,.12)}
+ .legend{left:8px;right:8px;bottom:24px;max-width:none;padding:6px 10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-radius:12px}
+ .legend b{margin:0;font-size:11px;flex:1 1 100%}.legend div{line-height:1.4;gap:5px}
+}
+</style>
+</head>
+<body>
+<div id="login">
+ <form id="lf" novalidate>
+  <div class="top"><div class="logo">109</div><div><h2>Пульт диспетчера 109</h2><small>Кызылординская область · автономный AI-триаж</small></div></div>
+  <label for="iin">ИИН сотрудника</label><input id="iin" inputmode="numeric" maxlength="12" value="880915300456" autocomplete="username">
+  <label for="pw">Пароль</label><input id="pw" type="password" value="dispatch123" autocomplete="current-password">
+  <div id="le" class="err" role="alert"></div>
+  <button class="btn" id="lgo">Открыть пульт</button>
+  <p style="margin:12px 0 0"><small>Демо-доступ подставлен. Жителям: <a href="/?citizen=1">портал обращений</a>.</small></p>
+ </form>
+</div>
+<header>
+ <div class="logo">109</div>
+ <div class="brand"><b>Пульт диспетчера 109</b><small>Автономный AI-триаж · человек подтверждает решение</small></div>
+ <div class="hr"><span class="live"><i></i><span id="upd">live</span></span><span id="who"></span><button id="out" class="sm">Выйти</button></div>
+</header>
+<main>
+ <div class="mapwrap"><div id="map"></div><div class="legend" id="legend"></div></div>
+ <aside>
+  <div class="kpi4" id="kpi"></div>
+  <button class="bulk" id="bulk" type="button">⚡ Авто-подтвердить все с уверенностью &gt; 90%</button>
+  <div class="pills" id="pills"></div>
+  <input id="q" placeholder="Поиск: текст, ID, ведомство" style="margin-bottom:10px">
+  <p style="margin:0 0 8px"><small id="cnt"></small></p>
+  <div id="list"></div>
+  <p style="margin:10px 0 0"><button class="sm dng" id="reset" type="button">Удалить все заявки</button></p>
+ </aside>
+</main>
+<div id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+/* Пульт диспетчера. Общий бэкенд с порталом жителя: window.API_BASE / ?api= для отдельного проекта; window.DATA_URL — стартовый датасет. */
+const API=(window.API_BASE||new URLSearchParams(location.search).get("api")||"").replace(/\/$/,""),DATA_URL=window.DATA_URL||"/reports.json",MIN_PER=4;
+const RADIUS=700,DONE=["Устранено","Отклонено"],active=r=>!DONE.includes(r.status);
+const CN={roads:"Дороги",utilities:"Вода/канализация",lighting:"Освещение",waste:"Санитария/ТБО",improvement:"Благоустройство",transport:"Транспорт",heating:"Теплоснабжение",ecology:"Экология",energy:"Энергетика"};
+const SET={city:"город Кызылорда",district_center:"районный центр",aul:"ауыл / сельский округ"};
+const LC={"Критично":["#18181b","#b91c1c",0],"Высокий":["#ef4444","#b91c1c",1],"Средний":["#eab308","#ca8a04",2],"Низкий":["#3b82f6","#1d4ed8",3]};
+const SI={"Новое":0,"В работе":1,"На контроле":2,"Устранено":3,"Отклонено":4},LEV=["Критично","Высокий","Средний","Низкий"],CRIT={"Критично":"critical","Высокий":"high","Средний":"medium","Низкий":"low"};
+const $=i=>document.getElementById(i),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}},del(k){try{localStorage.removeItem(k)}catch{}}};
+const fmt=t=>new Date(t).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+function dist(a,b){const k=Math.PI/180;return Math.hypot((b.lat-a.lat)*111320,(b.lng-a.lng)*111320*Math.cos(a.lat*k))}
+
+const tg=window.Telegram&&Telegram.WebApp,inTG=!!(tg&&tg.initData);
+if(inTG)document.body.classList.add("tg-app");
+
+let S=LS.get("cr_dsession",null),R=new Map(),fresh={},sel=null,tab="pending",limit=40,timer,seeding=false,busy=false;
+if(S&&S.user.role!=="dispatcher"){LS.del("cr_dsession");S=null}
+const map=L.map("map",{zoomControl:true,preferCanvas:true}).setView([44.8488,65.4823],13),layer=L.layerGroup().addTo(map);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© OpenStreetMap",maxZoom:19}).addTo(map);
+const fixMap=()=>map.invalidateSize();addEventListener("resize",fixMap);if(window.ResizeObserver)new ResizeObserver(fixMap).observe($("map"));setTimeout(fixMap,300);
+if(tg){try{tg.ready();tg.expand();tg.onEvent("viewportChanged",fixMap);tg.onEvent("themeChanged",()=>{document.documentElement.dataset.theme=tg.colorScheme==="dark"?"dark":"light"})}catch{}}
+$("legend").innerHTML="<b>Приоритет ИИ</b>"+LEV.map(l=>`<div><i style="background:${LC[l][0]};border-color:${LC[l][1]}"></i><span style="color:inherit">${l}</span></div>`).join("")+'<div><i class="ringh"></i><span style="color:inherit">Повторный очаг</span></div><div><i style="background:#9ca3af"></i><span style="color:inherit">Закрыто</span></div>';
+
+async function api(p,o={}){const r=await fetch(API+p,{...o,headers:{"Content-Type":"application/json",...(S?{Authorization:"Bearer "+S.token}:{})}});
+ if(r.status===401&&S){logout();throw new Error("Сессия истекла")}
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Ошибка "+r.status);return j}
+function toast(t){const d=document.createElement("div");d.textContent=t;$("toast").appendChild(d);setTimeout(()=>d.remove(),6000)}
+const boot=t=>{let b=$("boot");if(!t){b&&b.remove();return}if(!b){b=document.createElement("div");b.id="boot";document.body.appendChild(b)}b.textContent=t};
+
+$("lf").onsubmit=async e=>{e.preventDefault();$("le").textContent="";$("lgo").disabled=true;
+ try{S=null;const s=await api("/api/auth",{method:"POST",body:JSON.stringify({iin:$("iin").value,password:$("pw").value})});
+  if(s.user.role!=="dispatcher"){S=null;throw new Error("Нужна учётная запись диспетчера")}S=s;LS.set("cr_dsession",S);start()}
+ catch(x){S=null;$("le").textContent=x.message}$("lgo").disabled=false};
+function start(){$("login").classList.add("hide");$("who").textContent="Диспетчер · "+S.user.name;setTimeout(fixMap,60);load(true);clearInterval(timer);timer=setInterval(()=>load(false),4000)}
+function logout(){LS.del("cr_dsession");S=null;R=new Map();clearInterval(timer);$("login").classList.remove("hide");render()}
+$("out").onclick=logout;document.addEventListener("visibilitychange",()=>{if(!document.hidden)load(false)});
+
+/* ---- данные: старт (датасет -> AI-триаж на сервере) + живая синхронизация ---- */
+async function seed(){seeding=true;boot("Загружаем стартовый датасет и прогоняем его через AI-триаж…");
+ try{const items=await (await fetch(DATA_URL)).json();await api("/api/reports?seed=1",{method:"POST",body:JSON.stringify({items})})}finally{seeding=false;boot("")}}
+const maxUpd=()=>{let m=0;R.forEach(r=>{m=Math.max(m,r.updated||r.ts)});return m};
+async function load(full){if(!S||seeding||(document.hidden&&!full))return;
+ try{
+  const since=full||!R.size?0:maxUpd();let j=await api("/api/reports"+(since?"?since="+since:""));
+  let changed=!since;
+  if(!since)R=new Map();
+  j.reports.forEach(r=>{const o=R.get(r.id);
+   if(!o&&since&&r.iin!=="seed"&&!r.merged_into){fresh[r.id]=Date.now();toast("🆕 Новая заявка от жителя: "+(r.summary||r.text).slice(0,70)+" — ИИ уже разобрал");setTimeout(render,12500)}
+   if(!o||(o.updated||o.ts)!==(r.updated||r.ts))changed=true;R.set(r.id,r)});
+  if(since&&R.size!==j.total){return load(true)}
+  $("upd").textContent="обновлено "+new Date().toLocaleTimeString("ru-RU");
+  if(changed&&!(document.activeElement&&$("list").contains(document.activeElement)&&document.activeElement.matches("input,textarea,select")))render()
+ }catch(e){$("upd").textContent="нет связи…"}}
+
+/* ---- расчёты ---- */
+const roots=()=>[...R.values()].filter(r=>!r.merged_into);
+const pend=r=>r.ai_decision_status==="pending_approval",eligible=r=>pend(r)&&r.ai_confidence>90&&r.priority_level!=="Критично"&&!r.is_repeat_hotspot;
+function counts(arr){const act=arr.filter(active),m={};act.forEach(a=>{let n=0;for(const b of act){if(Math.abs(a.lat-b.lat)>.0075)continue;if(dist(a,b)<=RADIUS)n+=b.repeat_count||1}m[a.id]=n});return m}
+function zones(arr,cnt){const act=arr.filter(active).sort((a,b)=>(cnt[b.id]||0)-(cnt[a.id]||0)),used=new Set(),z=[];
+ act.forEach(c=>{if(used.has(c.id)||(cnt[c.id]||0)<6)return;z.push(c);act.forEach(o=>{if(dist(c,o)<=RADIUS)used.add(o.id)})});return z}
+function filtered(){const q=$("q").value.toLowerCase();let a=roots();
+ if(tab==="pending")a=a.filter(pend);else if(tab==="crit")a=a.filter(r=>active(r)&&(r.priority_level==="Критично"||r.is_repeat_hotspot));
+ else if(tab==="work")a=a.filter(r=>["В работе","На контроле"].includes(r.status));else if(tab==="done")a=a.filter(r=>r.status==="Устранено");
+ if(q)a=a.filter(r=>(r.text+" "+r.id+" "+r.dep+" "+(r.summary||"")).toLowerCase().includes(q));
+ return a.sort((x,y)=>(fresh[y.id]?1:0)-(fresh[x.id]?1:0)||(pend(y)-pend(x))||(y.priority_score-x.priority_score)||(y.ts-x.ts))}
+
+function render(){
+ const a=roots(),cnt=counts(a);layer.clearLayers();
+ zones(a,cnt).forEach(c=>L.circle([c.lat,c.lng],{radius:RADIUS,color:"#b91c1c",weight:1,dashArray:"5 5",fillColor:"#ef4444",fillOpacity:.08,interactive:false}).addTo(layer));
+ const now=Date.now();
+ a.forEach(r=>{const act=active(r),c=LC[r.priority_level]||LC["Средний"],rad=7+Math.min(r.repeat_count||1,6)*1.5,on=r.id===sel;
+  if(fresh[r.id]&&now-fresh[r.id]<12000)L.circleMarker([r.lat,r.lng],{radius:rad+8,color:"#16a34a",weight:3,fillOpacity:0,className:"pulse",interactive:false}).addTo(layer);
+  if(on)L.circleMarker([r.lat,r.lng],{radius:rad+7,color:"#0f6b66",weight:3,fillOpacity:0,interactive:false}).addTo(layer);
+  L.circleMarker([r.lat,r.lng],{radius:rad,color:act?(r.is_repeat_hotspot?"#f97316":c[1]):"#6b7280",weight:r.is_repeat_hotspot&&act?4:2,fillColor:act?c[0]:"#9ca3af",fillOpacity:pend(r)?.9:.55})
+   .bindPopup(`<b>${esc(CN[r.cat])}</b> · ${esc(r.status)}<div class="pp">${esc(r.priority_level)} ${r.priority_score}/10${r.repeat_count>1?" · ×"+r.repeat_count:""}</div><div class="pp">${esc((r.summary||"").slice(0,90))}</div>`)
+   .on("click",()=>pick(r.id,false)).addTo(layer)});
+ const pe=a.filter(pend),cr=a.filter(r=>active(r)&&(r.priority_level==="Критично"||r.is_repeat_hotspot)),hs=a.filter(r=>r.is_repeat_hotspot&&active(r)).length;
+ const wk=a.filter(r=>["В работе","На контроле"].includes(r.status)).length,dn=a.filter(r=>r.status==="Устранено").length,hrs=(a.length*MIN_PER/60).toFixed(1);
+ $("kpi").innerHTML=`<div class="${pe.length?"hot":""}"><b>${pe.length}</b><small>Ожидают подтверждения AI</small></div>
+  <div><b>${cr.length}</b><small>Критические / <span class="k2">повторные очаги: ${hs}</span></small></div>
+  <div><b>${wk}</b><small>В работе у служб</small></div>
+  <div title="Оценка: ${MIN_PER} мин ручного разбора на заявку × ${a.length} заявок"><b>${dn}</b><small>Решено · экономия ≈ ${hrs} ч на авто-триаже</small></div>`;
+ const el=a.filter(eligible).length;$("bulk").disabled=!el||busy;$("bulk").innerHTML=`⚡ Авто-подтвердить все с уверенностью &gt; 90% <small style="opacity:.8">(${el})</small>`;
+ const T=[["pending","Ждут ИИ",pe.length],["crit","Критичные / очаги",cr.length],["work","В работе",wk],["done","Устранено",dn],["all","Все",a.length]];
+ $("pills").innerHTML=T.map(([k,l,n])=>`<button data-tab="${k}" class="${tab===k?"on":""}">${l} · ${n}</button>`).join("");
+ const f=filtered();$("cnt").textContent="Показано: "+Math.min(f.length,limit)+" из "+f.length;
+ $("list").innerHTML=f.slice(0,limit).map(r=>card(r,cnt[r.id]||0)).join("")+(f.length>limit?`<button class="btn" data-act="more">Показать ещё</button>`:"")||'<div class="empty">В этой очереди пусто 🎉</div>'}
+
+function card(r){const lc=LC[r.priority_level]||LC["Средний"],on=r.id===sel,now=Date.now(),late=active(r)&&!pend(r)&&r.sla_due<now,pd=pend(r),cf=r.ai_confidence||0;
+ const dec=pd?"⏳ Ожидает подтверждения":r.ai_decision_status==="auto_approved"?"⚡ Авто-подтверждено":"✔ Подтверждено"+(r.approved_by&&r.approved_by!=="seed"&&r.approved_by!=="auto"?" · "+esc(r.approved_by.replace(/ \(демо\)/,"")):"")+(r.corrected?" (скорректировано)":"");
+ const mg=(r.merged_ids||[]).length;
+ return`<div class="it clk ${on?"sel":""} ${fresh[r.id]&&now-fresh[r.id]<12000?"fresh":""}" data-id="${r.id}">
+ <div class="ith"><span class="pri p${lc[2]}">${r.priority_score}/10 · ${esc(r.priority_level)}</span><span class="tag">${esc(CN[r.cat]||r.cat)}</span><span class="tag st${SI[r.status]??0}">${esc(r.status)}</span>
+  ${r.is_repeat_hotspot?`<span class="tag hot">🔥 Повторный очаг ×${r.repeat_count}</span>`:mg?`<span class="tag rep">×${r.repeat_count} подтверждений</span>`:""}${r.emergency?'<span class="tag em">Авария</span>':""}</div>
+ <div class="itt">${esc(r.summary||r.text)}</div>
+ <div class="itm"><span>${fmt(r.ts)} · ${esc(r.id)}</span><span>${esc(dec)}</span>${r.iin&&r.iin!=="seed"?`<span>ИИН ${esc(r.iin)}</span>`:""}</div>
+ <div class="ai"><h5>🤖 Вердикт ИИ</h5><div class="vg">
+  <div><span>Категория</span><b>${esc(CN[r.cat])}</b></div><div><span>Приоритет</span><b>${r.priority_score}/10 · ${esc(r.priority_level)}</b></div>
+  <div><span>Назначено ведомство</span><b>${esc(r.dep)}</b></div><div><span>SLA</span><b class="${late?"late":""}">${r.sla_hours<24?r.sla_hours+" ч":Math.round(r.sla_hours/24)+" сут"} · до ${fmt(r.sla_due)}${late?" · просрочено":""}</b></div>
+  <div><span>Уверенность ИИ</span><b>${cf}%</b><div class="conf"><i style="width:${cf}%"></i></div></div><div><span>Тип места</span><b>${esc(SET[r.settlement_type]||"")}</b></div></div>
+  <div class="why">${(r.ai_reasons||[]).length?"Почему так: "+esc(r.ai_reasons.join("; "))+".":""} ${r.is_repeat_hotspot?`Раньше закрыто: ${esc((r.hotspot_of||[]).join(", "))}.`:""} <span title="${esc(r.ai_provider)}">[${r.ai_fallback?"правила RU/KZ":"LLM"}]</span></div></div>
+ <div class="box"><b>Поручение бригаде</b>${esc(r.ai_action_plan)}</div>
+ <div class="box"><b>Черновик ответа жителю (${r.language==="ru"?"RU":"KZ"})</b>${esc(r.citizen_reply_draft)}</div>
+ <div class="acts">${pd?`<button class="btn" data-act="approve">✅ Подтвердить решение ИИ и отправить в работу</button>`
+  :`<div class="qs">${["В работе","Устранено","На контроле"].map(s=>`<button data-act="status" data-st="${s}" class="${r.status===s?"on":""}">${s==="В работе"?"🔧 В работе":s==="Устранено"?"✅ Устранено":"🔁 На контроле / Повтор"}</button>`).join("")}</div>`}
+  <details><summary>Скорректировать</summary>
+   <div class="g2"><div><label>Категория</label><select class="a-cat">${Object.entries(CN).map(([k,v])=>`<option value="${k}"${k===r.cat?" selected":""}>${v}</option>`).join("")}</select></div>
+   <div><label>Приоритет</label><select class="a-crit">${LEV.map(l=>`<option value="${CRIT[l]}"${l===r.priority_level?" selected":""}>${l}</option>`).join("")}</select></div></div>
+   <label>Ведомство</label><input class="a-dep" value="${esc(r.dep)}">
+   <label>Ответ жителю</label><textarea class="a-rep">${esc(r.citizen_reply_draft)}</textarea>
+   <label>Комментарий</label><input class="a-com" value="${esc(r.comment)}">
+   <button class="btn" data-act="save">Сохранить правки</button></details></div></div>`}
+
+function pick(id,fly){sel=sel===id&&fly?null:id;render();const r=R.get(id);if(sel&&r&&fly)map.flyTo([r.lat,r.lng],16)}
+async function patch(id,b){const{report}=await api("/api/reports?id="+id,{method:"PATCH",body:JSON.stringify(b)});R.set(report.id,report);await load(false);render();return report}
+$("list").addEventListener("click",async e=>{const bt=e.target.closest("[data-act]"),it=e.target.closest(".it");
+ if(!it){return}const id=it.dataset.id;
+ if(!bt){if(!e.target.closest("details,select,input,textarea"))pick(id,true);return}
+ const act=bt.dataset.act;if(act==="more"){limit+=40;return render()}
+ bt.disabled=true;
+ try{
+  if(act==="approve"){await patch(id,{action:"approve"});toast("Решение ИИ подтверждено: заявка в работе, ответ отправлен жителю")}
+  else if(act==="status"){await patch(id,{status:bt.dataset.st});toast("Статус: "+bt.dataset.st+" — житель увидит сразу")}
+  else if(act==="save"){const q=s=>it.querySelector(s).value;await patch(id,{cat:q(".a-cat"),crit:q(".a-crit"),dep:q(".a-dep"),citizen_reply_draft:q(".a-rep"),comment:q(".a-com")});toast("Правки сохранены")}
+ }catch(x){toast("Ошибка: "+x.message)}bt.disabled=false});
+$("list").addEventListener("keydown",e=>{if(e.target.closest("details"))e.stopPropagation()});
+$("pills").onclick=e=>{const b=e.target.closest("[data-tab]");if(b){tab=b.dataset.tab;limit=40;render()}};
+$("q").oninput=()=>{limit=40;render()};
+$("bulk").onclick=async()=>{busy=true;$("bulk").disabled=true;
+ try{const j=await api("/api/reports?bulk=approve&min=90",{method:"POST",body:"{}"});await load(true);toast(`⚡ Авто-подтверждено: ${j.approved}. На ручную проверку осталось: ${j.manual} (критичные, повторные очаги, спорные)`)}
+ catch(x){toast("Ошибка: "+x.message)}busy=false;render()};
+$("reset").onclick=async()=>{if(!confirm("Удалить ВСЕ заявки на сервере?"))return;
+ try{await api("/api/reports?all=1",{method:"DELETE"});R=new Map();sel=null;await load(true)}catch(x){toast("Ошибка: "+x.message)}};
+if(S)start();
+</script>
+</body>
+</html>

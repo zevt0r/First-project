@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f6b66">
+<title>CitizenReport — Кызылорда · служба 109</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+/* Тема до первой отрисовки: Telegram -> системная */
+(function(){try{var t=window.Telegram&&Telegram.WebApp,d=t&&t.initData?t.colorScheme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;document.documentElement.dataset.theme=d?"dark":"light"}catch(e){}})();
+/* Если порталы живут в разных проектах, задайте адрес общего бэкенда: window.API_BASE="https://api.109-kyzylorda.kz" */
+window.API_BASE=window.API_BASE||"";
+</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--bg:#f4f1e8;--ink:#12302f;--mut:#5d6f6c;--line:#e0dac9;--card:#fffdf8;--soft:#f6f2e7;--acc:#0f6b66;--onacc:#fff;--hot:#c8372d;
+--warnbg:#fff4e2;--warnbd:#f1c987;--warnfg:#7a4a05;--sh:0 1px 2px rgba(18,48,47,.06),0 10px 28px rgba(18,48,47,.08);--r:16px}
+:root[data-theme=dark]{--bg:#0e1c1b;--ink:#eae6da;--mut:#9fb3af;--line:#2a4341;--card:#162b29;--soft:#1b3432;--acc:#5ec4bb;--onacc:#06211f;--hot:#ff6b5e;
+--warnbg:#3a2c12;--warnbd:#6b5122;--warnfg:#f4d9a3;--sh:0 1px 2px rgba(0,0,0,.3),0 10px 28px rgba(0,0,0,.35)}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;height:100vh;overflow:hidden;-webkit-text-size-adjust:100%}
+@supports(height:100dvh){body{height:100dvh}}
+small,.mut{color:var(--mut)}
+button{font:inherit;color:inherit}
+h2,h3{margin:0}
+.hide{display:none!important}
+
+/* шапка */
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top));border-bottom:1px solid var(--line);background:var(--card)}
+.logo{width:34px;height:34px;border-radius:10px;background:var(--acc);color:var(--onacc);display:grid;place-items:center;font-weight:800;font-size:13px;letter-spacing:.5px;flex:none}
+.brand{min-width:0}.brand b{display:block;font-size:16px;line-height:1.2}.brand small{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hr{margin-left:auto;display:flex;gap:8px;align-items:center;min-width:0}
+#who{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+.sm{padding:7px 12px;border:1px solid var(--line);background:var(--card);border-radius:10px;cursor:pointer;font-size:14px;white-space:nowrap}
+.sm:hover{border-color:var(--acc)}.sm.dng{color:var(--hot)}
+
+/* раскладка */
+main{flex:1;display:flex;min-height:0}
+.mapwrap{position:relative;flex:1;min-width:0}
+#map{position:absolute;inset:0;background:var(--soft)}
+aside{width:440px;max-width:50vw;overflow-y:auto;overscroll-behavior:contain;padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom));border-left:1px solid var(--line);background:var(--bg)}
+
+/* легенда */
+.legend{position:absolute;left:12px;bottom:26px;z-index:1000;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;box-shadow:var(--sh);font-size:12.5px;max-width:230px}
+.legend b{display:block;font-size:12px;margin-bottom:6px}
+.legend div{display:flex;align-items:center;gap:8px;line-height:1.9}
+.legend i,.lv i{display:inline-block;width:12px;height:12px;border-radius:50%;flex:none;border:2px solid rgba(0,0,0,.25)}
+.legend em{font-style:normal;font-weight:700;min-width:34px}.legend span{color:var(--mut)}
+
+/* карточки и поля */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--sh);margin-bottom:14px}
+.card h3{font-size:17px;margin-bottom:2px}
+label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+label .rq{color:var(--hot)}
+input[type=text],input:not([type]),input[type=password],textarea,select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);outline:0;transition:border-color .15s,box-shadow .15s}
+input:focus,textarea:focus,select:focus{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 22%,transparent)}
+textarea{resize:vertical;min-height:88px}
+.bad{border-color:var(--hot)!important}
+.ft{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--mut);margin-top:4px;min-height:16px}
+.btn{margin-top:14px;width:100%;padding:13px;border:0;border-radius:12px;background:var(--acc);color:var(--onacc);font-weight:700;font-size:15px;cursor:pointer;transition:transform .05s,opacity .15s}
+.btn:active{transform:scale(.99)}.btn:disabled{opacity:.55;cursor:default}.btn.red{background:var(--hot);color:#fff}
+.err{color:var(--hot);font-size:14px;margin-top:10px;min-height:0}
+.err:empty{display:none}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* предупреждение */
+.warn{display:flex;gap:10px;background:var(--warnbg);border:1px solid var(--warnbd);color:var(--warnfg);border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.45;margin-bottom:14px}
+.warn .wi{font-size:18px;line-height:1.2;flex:none}
+
+/* вкладки */
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:14px}
+.tabs button{border:0;background:none;padding:9px 6px;border-radius:10px;font-weight:600;font-size:14px;cursor:pointer;color:var(--mut)}
+.tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.cnt{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:var(--acc);color:var(--onacc);font-size:12px;line-height:20px;margin-left:4px}
+
+/* фото */
+.drop{width:100%;display:flex;flex-direction:column;align-items:center;gap:2px;padding:18px 12px;border:2px dashed var(--line);border-radius:14px;background:var(--bg);cursor:pointer;transition:border-color .15s,background .15s}
+.drop:hover{border-color:var(--acc)}.drop .ico{font-size:26px;line-height:1.2}.drop b{font-size:14px}.drop small{font-size:12px}
+.pv{display:flex;gap:12px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+.pv img{width:84px;height:84px;object-fit:cover;border-radius:12px;flex:none;background:var(--soft)}
+.pv .pvb{min-width:0;display:flex;flex-direction:column;gap:8px}.pv .pvn{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pv .row{display:flex;gap:8px;flex-wrap:wrap}
+
+/* экстренный случай */
+.chk{display:flex;gap:10px;align-items:flex-start;margin:12px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-weight:400;cursor:pointer;background:var(--bg)}
+.chk input{width:18px;height:18px;margin:2px 0 0;flex:none;accent-color:var(--hot)}
+.chk b{font-size:13.5px;display:block}.chk small{font-size:12px}
+.chk:has(input:checked){border-color:var(--hot);background:color-mix(in srgb,var(--hot) 10%,var(--bg))}
+
+/* точка на карте */
+.pinrow{display:flex;gap:8px;align-items:stretch}
+.pinfo{flex:1;font-size:13px;padding:10px 12px;border:1px dashed var(--line);border-radius:12px;background:var(--bg);color:var(--mut)}
+.pinfo.ok{border-style:solid;border-color:var(--acc);color:var(--ink)}
+.pin{background:none;border:0}
+.pin span{display:block;width:26px;height:26px;border-radius:50% 50% 50% 0;background:var(--hot);border:3px solid #fff;transform:rotate(-45deg);box-shadow:0 2px 6px rgba(0,0,0,.45)}
+
+/* списки обращений */
+.it{border:1px solid var(--line);border-radius:var(--r);padding:14px;background:var(--card);box-shadow:var(--sh);margin-bottom:12px;position:relative}
+.it.clk{cursor:pointer}.it.sel{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}.it.new{border-left:4px solid var(--acc)}
+.ith{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
+.tag{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--soft);border:1px solid var(--line);font-size:12.5px;font-weight:600}
+.tag.em{background:var(--hot);border-color:var(--hot);color:#fff}
+.st0{background:#dbeafe;border-color:#bfdbfe;color:#1e3a8a}.st1{background:#fef3c7;border-color:#fde68a;color:#78350f}.st2{background:#ede9fe;border-color:#ddd6fe;color:#4c1d95}.st3{background:#dcfce7;border-color:#bbf7d0;color:#14532d}.st4{background:#e5e7eb;border-color:#d1d5db;color:#374151}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--hot);margin-left:auto}
+.itt{font-weight:700;font-size:15.5px;line-height:1.3;word-break:break-word}
+.itd{color:var(--mut);margin-top:4px;white-space:pre-wrap;word-break:break-word;font-size:14px}
+.itm{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mut);margin-top:10px}
+.itz{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;font-size:13px}
+.itx{font-size:13px;margin-top:8px}
+.lv{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 8px;border-radius:999px;background:var(--soft);border:1px solid var(--line);font-size:12.5px;font-weight:600}
+.lv.off i{background:#9ca3af}
+.reply{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:13.5px}
+.empty{text-align:center;color:var(--mut);padding:26px 10px;border:1px dashed var(--line);border-radius:var(--r)}
+
+/* результат анализа */
+.res{margin-top:14px;border:1px solid var(--acc);border-radius:var(--r);padding:14px;background:var(--card)}
+.res.no{border-color:var(--hot)}.res h4{margin:0 0 8px;font-size:15px}.res p{margin:6px 0;font-size:14px}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.kv div{background:var(--soft);border-radius:12px;padding:8px 10px;font-size:12px;color:var(--mut)}.kv b{display:block;font-size:15px;color:var(--ink)}
+
+/* KPI */
+.kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.kpi div{border:1px solid var(--line);border-radius:14px;padding:10px 6px;background:var(--card);text-align:center;box-shadow:var(--sh)}
+.kpi b{display:block;font-size:21px;line-height:1.2}.kpi small{font-size:11.5px}
+
+/* вход */
+#login{position:fixed;inset:0;z-index:3000;background:var(--bg);display:flex;align-items:flex-start;justify-content:center;padding:20px 16px;overflow-y:auto}
+#lf{width:100%;max-width:420px;margin:auto;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px;box-shadow:var(--sh)}
+#lf .top{display:flex;gap:12px;align-items:center;margin-bottom:6px}#lf h2{font-size:21px;line-height:1.2}
+.demo{display:flex;gap:8px}.demo button{flex:1;padding:10px;border:1px dashed var(--acc);background:none;border-radius:12px;cursor:pointer;font-weight:600}
+
+/* прочее */
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom));z-index:2500;display:flex;flex-direction:column;gap:8px;width:min(92vw,380px);pointer-events:none}
+#toast div{background:var(--ink);color:var(--bg);padding:11px 14px;border-radius:12px;font-size:14px;box-shadow:var(--sh)}
+.leaflet-popup-content{margin:12px 14px;font:14px/1.45 system-ui,sans-serif;min-width:170px}
+.pp{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px}
+@keyframes pulse{0%{stroke-width:2;stroke-opacity:1}100%{stroke-width:26;stroke-opacity:0}}
+path.pulse{animation:pulse 1.2s ease-out 3}
+
+/* ЭКРАН ТОЛЬКО ДЛЯ TELEGRAM MINI APP (смартфон) */
+body.tg-app{font-size:14px;line-height:1.38}
+body.tg-app header{padding:6px 10px;padding-top:max(6px,env(safe-area-inset-top));gap:8px}
+body.tg-app .logo{width:28px;height:28px;font-size:11.5px;border-radius:8px}
+body.tg-app .brand b{font-size:14px}
+body.tg-app .brand small,body.tg-app #who{display:none}
+body.tg-app .sm{padding:5px 8px;font-size:12px;border-radius:8px}
+body.tg-app main{flex-direction:column}
+body.tg-app .mapwrap{flex:0 0 28%;min-height:155px;max-height:190px}
+body.tg-app aside{width:100%;max-width:none;flex:1;border-left:0;border-top:1px solid var(--line);padding:8px 10px;padding-bottom:max(10px,env(safe-area-inset-bottom));border-radius:14px 14px 0 0;margin-top:-10px;position:relative;z-index:1100;box-shadow:0 -4px 14px rgba(0,0,0,.12)}
+body.tg-app .legend{left:6px;right:6px;bottom:14px;max-width:none;padding:5px 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-radius:10px}
+body.tg-app .legend b{margin:0;font-size:10.5px;flex:1 1 100%}
+body.tg-app .legend div{line-height:1.25;gap:4px;font-size:11px}
+body.tg-app .legend em{min-width:0}
+body.tg-app .legend span{display:none}
+body.tg-app .warn{padding:6px 8px;font-size:11.5px;line-height:1.3;margin-bottom:7px;border-radius:9px;gap:6px}
+body.tg-app .warn .wi{font-size:14px}
+body.tg-app .tabs{margin-bottom:7px;padding:2px;border-radius:9px}
+body.tg-app .tabs button{padding:5px 4px;font-size:12px;border-radius:7px}
+body.tg-app .card{padding:9px 10px;border-radius:11px;margin-bottom:7px}
+body.tg-app .card h3{font-size:14px}
+body.tg-app .card>small{font-size:11px;display:block;line-height:1.25}
+body.tg-app label{margin:6px 0 3px;font-size:12px}
+body.tg-app input[type=text],body.tg-app input:not([type]),body.tg-app input[type=password],body.tg-app textarea,body.tg-app select{font-size:15px;padding:6px 9px;border-radius:8px}
+body.tg-app textarea{min-height:46px}
+body.tg-app .ft{margin-top:2px;min-height:12px;font-size:10.5px}
+body.tg-app .drop{padding:7px 8px;border-radius:8px;gap:1px}
+body.tg-app .drop .ico{font-size:17px}
+body.tg-app .drop b{font-size:12px}
+body.tg-app .drop small{font-size:10.5px}
+body.tg-app .pv{padding:6px 8px;gap:8px;border-radius:8px}
+body.tg-app .pv img{width:44px;height:44px;border-radius:7px}
+body.tg-app .chk{margin:6px 0 0;padding:6px 8px;border-radius:8px;gap:7px}
+body.tg-app .chk input{width:15px;height:15px}
+body.tg-app .chk b{font-size:12px;line-height:1.2}
+body.tg-app .chk small{font-size:10.5px;line-height:1.2}
+body.tg-app .pinfo{padding:6px 8px;font-size:11.5px;border-radius:8px}
+body.tg-app .btn{margin-top:7px;padding:8px 10px;font-size:13px;border-radius:8px}
+body.tg-app .it{padding:8px 10px;margin-bottom:7px;border-radius:11px}
+body.tg-app .itt{font-size:13.5px}
+body.tg-app .itd,body.tg-app .reply{font-size:12px}
+body.tg-app .itm,body.tg-app .itz,body.tg-app .itx{margin-top:4px;font-size:11px}
+body.tg-app .kpi{grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:7px}
+body.tg-app .kpi div{padding:5px 4px;border-radius:8px}
+body.tg-app .kpi b{font-size:15px}
+body.tg-app .kpi small{font-size:10px}
+body.tg-app #lf{padding:14px;border-radius:16px}
+body.tg-app #lf h2{font-size:18px}
+
+@media(max-width:820px){
+ body{font-size:15px}
+ header{padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top))}
+ .brand small,#who{display:none}
+ main{flex-direction:column}
+ .mapwrap{flex:0 0 40%;min-height:230px}
+ aside{width:100%;max-width:none;flex:1;border-left:0;border-top:1px solid var(--line);padding:12px;padding-bottom:max(14px,env(safe-area-inset-bottom));border-radius:18px 18px 0 0;margin-top:-14px;position:relative;z-index:1100;box-shadow:0 -6px 18px rgba(0,0,0,.12)}
+ .legend{left:8px;right:8px;bottom:24px;max-width:none;padding:6px 10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-radius:12px}
+ .legend b{margin:0;font-size:11px;flex:1 1 100%}.legend div{line-height:1.4;gap:5px}.legend em{min-width:0}.legend span{display:none}
+ .kpi{grid-template-columns:repeat(3,1fr)}
+}
+</style>
+</head>
+<body>
+<!-- ВХОД -->
+<div id="login">
+ <form id="lf" novalidate>
+  <div class="top"><div class="logo">CR</div><div><h2>Вход в CitizenReport</h2><small>Кызылорда · портал обращений жителей · служба 109</small></div></div>
+  <div class="warn" style="margin-top:14px"><span class="wi">⚠️</span><div><b>Вход привязан к вашему ИИН.</b> За заведомо ложные и фейковые обращения предусмотрена ответственность: при подтверждении нарушения возможны онлайн-штраф и передача данных в уполномоченные органы — в рамках правил сервиса и законодательства Республики Казахстан.</div></div>
+  <label for="iin">ИИН</label>
+  <input id="iin" inputmode="numeric" maxlength="12" autocomplete="username" placeholder="12 цифр">
+  <div class="ft"><span id="iinE"></span><span id="iinC">0/12</span></div>
+  <label for="pw">Пароль</label>
+  <input id="pw" type="password" autocomplete="current-password">
+  <div id="le" class="err" role="alert"></div>
+  <button class="btn" id="lgo">Войти</button>
+  <p style="margin:16px 0 8px"><small>Демо-аккаунт для жюри (подставит ИИН и пароль):</small></p>
+  <div class="demo"><button type="button" data-i="040512500123" data-p="resident123">Житель</button></div>
+  <p style="margin:14px 0 0"><small>Вы сотрудник службы 109? <a href="/dispatcher" id="dlink">Открыть пульт диспетчера</a></small></p>
+ </form>
+</div>
+
+<header>
+ <div class="logo">CR</div>
+ <div class="brand"><b>CitizenReport</b><small>Кызылорда · обращения жителей · служба 109</small></div>
+ <div class="hr"><button id="bell" class="sm" title="Обновления по вашим заявкам">🔔 <span id="bn">0</span></button><span id="who"></span><button id="out" class="sm">Выйти</button></div>
+</header>
+
+<main>
+ <div class="mapwrap"><div id="map"></div><div class="legend" id="legend"></div></div>
+ <aside>
+  <section id="pR">
+   <div class="tabs"><button id="tNew" class="on" type="button">Новое обращение</button><button id="tMine" type="button">Мои обращения<span class="cnt" id="mc">0</span></button></div>
+   <div id="paneNew">
+    <div class="warn"><span class="wi">⚠️</span><div>Обращение привязывается к вашему ИИН. Заведомо ложные вызовы влекут ответственность: при подтверждении — онлайн-штраф и передача данных в уполномоченные органы.</div></div>
+    <div class="card">
+     <h3>Новое обращение</h3>
+     <small>ИИ сам определит категорию, срочность и службу. Решение подтверждает диспетчер 109.</small>
+     <label for="pt">Проблема <span class="rq">*</span></label>
+     <input id="pt" maxlength="100" autocomplete="off" placeholder="Не горит фонарь · Прорыв трубы · Яма на дороге">
+     <div class="ft"><span id="ptE" style="color:var(--hot)"></span><span id="ptC">0/100</span></div>
+     <label for="pd">Описание проблемы</label>
+     <textarea id="pd" rows="4" maxlength="800" placeholder="Ориентир, сколько длится, чем опасно. Можно на русском или казахском."></textarea>
+     <div class="ft"><span></span><span id="pdC">0/800</span></div>
+     <label>Фото <span class="rq">*</span> <small style="font-weight:400">минимум 1</small></label>
+     <input type="file" id="ph" accept="image/*" hidden>
+     <button type="button" class="drop" id="phAdd"><span class="ico">📷</span><b>Добавить фото</b><small>Сфотографируйте проблему или выберите снимок</small></button>
+     <div class="pv hide" id="phPv"><img id="phImg" alt="Предпросмотр фото"><div class="pvb"><div class="pvn" id="phName"></div><div class="row"><button type="button" class="sm" id="phRe">Заменить</button><button type="button" class="sm dng" id="phRm">Удалить</button></div></div></div>
+     <label class="chk" for="em"><input type="checkbox" id="em"><span><b>Экстренный случай / нет возможности сфотографировать</b><small>Например: открытый люк, авария, сильный дым. Обращение уйдёт без фото с пометкой.</small></span></label>
+     <label>Место на карте <span class="rq">*</span></label>
+     <div class="pinrow"><div class="pinfo" id="pinfo">Нажмите на карту, чтобы поставить точку</div><button type="button" class="sm" id="loc">📍 Где я</button></div>
+     <button class="btn" id="go" type="button">Отправить обращение</button>
+     <div id="fe" class="err" role="alert"></div>
+     <div id="res"></div>
+    </div>
+   </div>
+   <div id="paneMine" class="hide"><div id="mine"></div></div>
+  </section>
+ </aside>
+</main>
+<div id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+/* Портал жителя + смартфонный экран при запуске из Telegram Mini App. Бэкенд общий с пультом диспетчера. */
+if(/^(dispatch|dispatcher|d)\./i.test(location.hostname)&&!location.search.includes("citizen"))location.replace("/dispatcher");
+const API=(window.API_BASE||new URLSearchParams(location.search).get("api")||"").replace(/\/$/,"");
+const RADIUS=700; // м: «рядом» для подсветки плотности на карте
+const LV=[
+ {k:"blue",name:"Низкий",range:"1–2",fill:"#3b82f6",ring:"#1d4ed8",rad:8},
+ {k:"yellow",name:"Повышенный",range:"3–4",fill:"#eab308",ring:"#ca8a04",rad:10},
+ {k:"red",name:"Высокий",range:"5–10",fill:"#ef4444",ring:"#b91c1c",rad:12},
+ {k:"black",name:"Критический",range:"10+",fill:"#18181b",ring:"#09090b",rad:14}];
+const lvIdx=n=>n>10?3:n>=5?2:n>=3?1:0,lvl=n=>LV[lvIdx(n)];
+const DONE=["Устранено","Отклонено"],active=r=>!DONE.includes(r.status);
+function dist(a,b){const k=Math.PI/180;return Math.hypot((b.lat-a.lat)*111320,(b.lng-a.lng)*111320*Math.cos(a.lat*k))}
+function counts(arr){const act=arr.filter(active),m={};act.forEach(a=>{let n=0;for(const b of act){if(Math.abs(a.lat-b.lat)>.0075)continue;if(dist(a,b)<=RADIUS)n+=b.w||1}m[a.id]=n});return m}
+function zones(arr,cnt){const act=arr.filter(active).sort((a,b)=>(cnt[b.id]||0)-(cnt[a.id]||0)),used=new Set(),z=[];
+ act.forEach(c=>{if(used.has(c.id)||(cnt[c.id]||0)<3)return;z.push(c);act.forEach(o=>{if(dist(c,o)<=RADIUS)used.add(o.id)})});return z}
+function parse(t){const o={title:"",desc:"",emerg:false};let cur=null;
+ String(t||"").split("\n").forEach(l=>{let m;
+  if((m=l.match(/^Проблема:\s*(.*)$/))){o.title=m[1];cur="title"}
+  else if((m=l.match(/^Описание:\s*(.*)$/))){o.desc=m[1];cur="desc"}
+  else if(/^Пометка:\s*ЭКСТРЕННЫЙ/.test(l)){o.emerg=true;cur=null}
+  else if(cur)o[cur]+=(o[cur]?"\n":"")+l});
+ if(!o.title&&!o.desc)o.title=String(t||"");return o}
+function iinOk(v){if(!/^\d{12}$/.test(v))return"ИИН должен состоять ровно из 12 цифр";
+ const mm=+v.slice(2,4),dd=+v.slice(4,6);if(mm<1||mm>12||dd<1||dd>31)return"Проверьте ИИН: первые 6 цифр — дата рождения (ГГММДД)";return""}
+
+const CN={roads:"Дороги",utilities:"Вода/канализация",lighting:"Освещение",waste:"Санитария/ТБО",improvement:"Благоустройство",transport:"Транспорт",heating:"Теплоснабжение",ecology:"Экология",energy:"Энергетика"};
+const $=i=>document.getElementById(i),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}},del(k){try{localStorage.removeItem(k)}catch{}}};
+const sig=r=>r.status+"|"+r.stage+"|"+(r.citizen_reply||""),fmt=t=>new Date(t).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",year:"2-digit",hour:"2-digit",minute:"2-digit"});
+const SI={"Новое":0,"В работе":1,"На контроле":2,"Устранено":3,"Отклонено":4};
+
+const tg=window.Telegram&&Telegram.WebApp,inTG=!!(tg&&tg.initData);
+if(inTG)document.body.classList.add("tg-app");
+function tgInit(){if(!tg)return;try{tg.ready();tg.expand();tg.disableVerticalSwipes&&tg.disableVerticalSwipes()}catch{}
+ try{tg.onEvent("viewportChanged",()=>{setH();fixMap()});tg.onEvent("themeChanged",()=>{document.documentElement.dataset.theme=tg.colorScheme==="dark"?"dark":"light"})}catch{}}
+function setH(){if(inTG&&tg.viewportStableHeight)document.body.style.height=tg.viewportStableHeight+"px"}
+const buzz=t=>{try{tg&&tg.HapticFeedback&&tg.HapticFeedback.notificationOccurred(t)}catch{}};
+tgInit();setH();
+
+let S=LS.get("cr_session",null),R=[],P=[],CNT={},pin=null,photo=null,photoBusy=false,busy=false,seen={},prev=null,timer;
+if(S&&S.user.role!=="resident"){LS.del("cr_session");S=null}
+const map=L.map("map",{zoomControl:true}).setView([44.8488,65.4823],13),layer=L.layerGroup().addTo(map);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© OpenStreetMap",maxZoom:19}).addTo(map);
+function fixMap(){map.invalidateSize()}
+addEventListener("resize",fixMap);addEventListener("orientationchange",()=>setTimeout(fixMap,250));
+if(window.ResizeObserver)new ResizeObserver(fixMap).observe($("map"));setTimeout(fixMap,300);
+$("legend").innerHTML="<b>Обращений рядом (радиус "+RADIUS+" м)</b>"+LV.map(l=>`<div><i style="background:${l.fill};border-color:${l.ring}"></i><em>${l.range}</em><span>${l.name}</span></div>`).join("");
+
+async function api(p,o={}){const r=await fetch(API+p,{...o,headers:{"Content-Type":"application/json",...(S?{Authorization:"Bearer "+S.token}:{})}});
+ if(r.status===401&&S){logout();throw new Error("Сессия истекла, войдите снова")}
+ const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||"Ошибка "+r.status);e.data=j;throw e}return j}
+function toast(t){const d=document.createElement("div");d.textContent=t;$("toast").appendChild(d);setTimeout(()=>d.remove(),6500)}
+
+function iinHint(){const v=$("iin").value;$("iinC").textContent=v.length+"/12";$("iinE").textContent=v.length===12?iinOk(v):"";$("iinE").style.color="var(--hot)"}
+$("iin").oninput=e=>{e.target.value=e.target.value.replace(/\D/g,"").slice(0,12);iinHint()};
+document.querySelectorAll(".demo button").forEach(b=>b.onclick=()=>{$("iin").value=b.dataset.i;$("pw").value=b.dataset.p;$("le").textContent="";iinHint()});
+$("lf").onsubmit=async e=>{e.preventDefault();$("le").textContent="";
+ const v=$("iin").value,bad=iinOk(v);if(bad)return $("le").textContent=bad;
+ if(!$("pw").value)return $("le").textContent="Введите пароль";
+ $("lgo").disabled=true;
+ try{S=null;S=await api("/api/auth",{method:"POST",body:JSON.stringify({iin:v,password:$("pw").value})})}catch(x){S=null;$("lgo").disabled=false;return $("le").textContent=x.message}
+ $("lgo").disabled=false;
+ if(S.user.role!=="resident"){S=null;return $("le").innerHTML='Этот портал — для жителей. Сотрудникам 109: <a href="/dispatcher">пульт диспетчера</a>.'}
+ LS.set("cr_session",S);$("pw").value="";start()};
+function start(){$("login").classList.add("hide");$("who").textContent="Житель · "+S.user.name;
+ seen=LS.get("cr_seen_"+S.user.iin,{});prev=null;showTab("new");setTimeout(fixMap,60);load();clearInterval(timer);timer=setInterval(load,5000)}
+function logout(){LS.del("cr_session");S=null;R=[];P=[];clearInterval(timer);if(pin){map.removeLayer(pin);pin=null}resetForm();$("login").classList.remove("hide");render()}
+$("out").onclick=logout;
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
+
+async function load(){if(!S||document.hidden)return;
+ try{
+  const[a,b]=await Promise.all([api("/api/reports"),api("/api/reports?map=1").catch(()=>null)]);
+  R=a.reports;P=b&&Array.isArray(b.points)?b.points:R.map(r=>({id:r.id,lat:r.lat,lng:r.lng,status:r.status,w:1}));
+  if(prev)R.forEach(r=>{if(prev[r.id]!==undefined&&prev[r.id]!==sig(r)){toast(`Заявка ${r.id}: ${r.status}`+(r.citizen_reply?" — "+r.citizen_reply.slice(0,90):""));buzz("warning")}});
+  prev={};R.forEach(r=>{prev[r.id]=sig(r);if(seen[r.id]===undefined)seen[r.id]=sig(r)});saveSeen();
+ }catch(e){return}
+ render();updPin()}
+const saveSeen=()=>S&&LS.set("cr_seen_"+S.user.iin,seen);
+$("bell").onclick=()=>{R.forEach(r=>seen[r.id]=sig(r));saveSeen();showTab("mine");render()};
+
+function render(){
+ layer.clearLayers();const arr=S?P:[];CNT=counts(arr);
+ zones(arr,CNT).forEach(c=>{const l=lvl(CNT[c.id]);L.circle([c.lat,c.lng],{radius:RADIUS,color:l.ring,weight:1,dashArray:"5 5",fillColor:l.fill,fillOpacity:.09,interactive:false}).addTo(layer)});
+ arr.forEach(r=>{const n=CNT[r.id]||0,act=active(r),l=act?lvl(n):null,st=l?{f:l.fill,c:l.ring,r:l.rad}:{f:"#9ca3af",c:"#6b7280",r:7};
+  L.circleMarker([r.lat,r.lng],{radius:st.r,color:st.c,weight:2,fillColor:st.f,fillOpacity:.85}).bindPopup(`<b>${esc(CN[r.cat]||"Обращение")}</b>${r.status?" · "+esc(r.status):""}<div class="pp">${act?`Обращений рядом: <b>${n}</b> · ${l.name}`:"Обращение закрыто"}</div>`).addTo(layer)});
+ if(!S)return;
+ const u=R.filter(r=>seen[r.id]!==sig(r)).length;$("bn").textContent=u;$("mc").textContent=R.length;
+ $("mine").innerHTML=R.map(card).join("")||'<div class="empty">Вы ещё не отправляли обращений.<br>Нажмите «Новое обращение», чтобы сообщить о проблеме.</div>'}
+function card(r){const p=parse(r.text),uns=seen[r.id]!==sig(r),rev=r.stage==="review";
+ return`<div class="it ${uns?"new":""}"><div class="ith"><span class="tag">${esc(CN[r.cat]||r.cat)}</span><span class="tag st${SI[r.status]??0}">${esc(r.status)}</span>${rev?'<span class="tag">🤖 ИИ обработал · ждёт диспетчера</span>':""}${p.emerg?'<span class="tag em">Экстренный</span>':""}${uns?'<span class="dot" title="Есть обновление"></span>':""}</div>
+ <div class="itt">${esc(p.title)}</div>${p.desc?`<div class="itd">${esc(p.desc)}</div>`:""}
+ <div class="itm"><span>${fmt(r.ts)} · ${esc(r.id)}</span>${r.dep?`<span>${esc(r.dep)}</span>`:""}${r.sla_due?`<span>ожидаемый срок: ${fmt(r.sla_due)}</span>`:""}</div>
+ ${r.citizen_reply?`<div class="reply"><b>Ответ службы 109:</b> ${esc(r.citizen_reply)}</div>`:rev?'<div class="reply"><small>Ваше обращение разобрано автоматически и передано диспетчеру на подтверждение. Ответ появится здесь.</small></div>':""}</div>`}
+
+function showTab(t){const n=t==="new";$("paneNew").classList.toggle("hide",!n);$("paneMine").classList.toggle("hide",n);$("tNew").classList.toggle("on",n);$("tMine").classList.toggle("on",!n)}
+$("tNew").onclick=()=>showTab("new");$("tMine").onclick=()=>{showTab("mine");R.forEach(r=>seen[r.id]=sig(r));saveSeen();render()};
+const cnt=(i,c,m)=>$(i).addEventListener("input",()=>{$(c).textContent=$(i).value.length+"/"+m;$(i).classList.remove("bad");$("ptE").textContent="";$("fe").textContent=""});
+cnt("pt","ptC",100);cnt("pd","pdC",800);$("em").onchange=()=>{$("fe").textContent=""};
+
+function setPhoto(url,name){photo=url;$("phAdd").classList.toggle("hide",!!url);$("phPv").classList.toggle("hide",!url);
+ if(url){$("phImg").src=url;$("phName").textContent=name||"Фото выбрано";$("fe").textContent=""}else{$("phImg").removeAttribute("src");$("ph").value=""}}
+$("phAdd").onclick=$("phRe").onclick=()=>$("ph").click();$("phRm").onclick=()=>setPhoto(null);
+$("ph").onchange=e=>{const f=e.target.files[0];if(!f)return;
+ if(!/^image\//.test(f.type)&&!/\.(jpe?g|png|webp|heic)$/i.test(f.name)){toast("Выберите файл изображения");return}
+ if(f.size>20*1024*1024){toast("Фото слишком большое (максимум 20 МБ)");return}
+ photoBusy=true;const im=new Image(),u=URL.createObjectURL(f);
+ im.onload=()=>{const k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+  c.getContext("2d").drawImage(im,0,0,c.width,c.height);setPhoto(c.toDataURL("image/jpeg",.8),f.name);URL.revokeObjectURL(u);photoBusy=false};
+ im.onerror=()=>{photoBusy=false;URL.revokeObjectURL(u);$("ph").value="";toast("Не удалось прочитать фото. Попробуйте JPG или PNG.")};im.src=u};
+
+function setPin(ll){if(!pin){pin=L.marker(ll,{draggable:true,icon:L.divIcon({className:"pin",html:"<span></span>",iconSize:[26,26],iconAnchor:[13,30]})}).addTo(map);pin.on("dragend",updPin)}else pin.setLatLng(ll);
+ if(!map.getBounds().contains(ll))map.panTo(ll);updPin();$("fe").textContent=""}
+function updPin(){const el=$("pinfo");if(!pin){el.className="pinfo";el.textContent="Нажмите на карту, чтобы поставить точку";return}
+ const ll=pin.getLatLng(),n=P.filter(p=>active(p)&&dist(p,ll)<=RADIUS).reduce((a,p)=>a+(p.w||1),0),l=lvl(n+1);
+ el.className="pinfo ok";el.innerHTML=`Точка выбрана · рядом уже <b>${n}</b>, после отправки: <b>${n+1}</b> — ${l.name} <i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${l.fill};border:2px solid ${l.ring};vertical-align:middle"></i>`}
+map.on("click",e=>{if(!S)return;showTab("new");setPin(e.latlng)});
+$("loc").onclick=()=>{if(!navigator.geolocation)return toast("Геолокация недоступна. Поставьте точку на карте.");
+ navigator.geolocation.getCurrentPosition(p=>{const ll=L.latLng(p.coords.latitude,p.coords.longitude);setPin(ll);map.flyTo(ll,17)},()=>toast("Не удалось определить место. Поставьте точку на карте."),{enableHighAccuracy:true,timeout:9000})};
+
+function resetForm(){$("pt").value="";$("pd").value="";$("em").checked=false;$("ptC").textContent="0/100";$("pdC").textContent="0/800";setPhoto(null);$("fe").textContent="";$("ptE").textContent=""}
+function compose(){const p=$("pt").value.trim().replace(/\s+/g," "),d=$("pd").value.trim();let t="Проблема: "+p;if(d)t+="\nОписание: "+d;
+ if($("em").checked)t+="\nПометка: ЭКСТРЕННЫЙ СЛУЧАЙ"+(photo?"":" / фото приложить невозможно");return t}
+const fail=m=>{$("fe").textContent=m;buzz("error")};
+
+$("go").onclick=async()=>{
+ if(busy)return;$("fe").textContent="";$("res").innerHTML="";const em=$("em").checked;
+ if($("pt").value.trim().length<3){$("pt").classList.add("bad");$("ptE").textContent="Кратко опишите суть проблемы";$("pt").focus();return}
+ if(photoBusy)return fail("Фото ещё обрабатывается, подождите секунду.");
+ if(!photo&&!em)return fail("Приложите минимум 1 фото. Если сфотографировать невозможно (открытый люк, авария, сильный дым), отметьте «Экстренный случай».");
+ if(!pin)return fail("Поставьте точку на карте или нажмите «Где я».");
+ busy=true;$("go").disabled=true;$("go").textContent="ИИ разбирает обращение…";
+ const ll=pin.getLatLng();
+ try{
+  const{report,info}=await api("/api/reports",{method:"POST",body:JSON.stringify({text:compose(),lat:ll.lat,lng:ll.lng,photo:photo||undefined})});
+  seen[report.id]=sig(report);saveSeen();if(pin){map.removeLayer(pin);pin=null}resetForm();await load();
+  map.flyTo([ll.lat,ll.lng],Math.max(map.getZoom(),15));buzz("success");
+  $("res").innerHTML=`<div class="res"><h4>Обращение принято · ${esc(report.id)}</h4>
+   <div class="ith"><span class="tag">${esc(CN[info.cat]||info.cat)}</span>${em?'<span class="tag em">Экстренный</span>':""}<span class="tag">🤖 Авто-триаж выполнен</span></div>
+   <p>ИИ определил категорию, срочность и ответственную службу. Диспетчер 109 подтвердит решение — ответ появится во вкладке «Мои обращения».</p>
+   ${info.merged?"<p><b>Рядом уже есть такая заявка.</b> Ваше обращение подтвердило проблему и повысило её приоритет.</p>":""}
+   ${info.fallback?"<p><small>Автономный режим: внешний ИИ недоступен, категория определена по ключевым словам.</small></p>":""}
+   ${info.photo_description?`<p><b>Фото:</b> ${esc(info.photo_description)}</p>`:""}</div>`;
+ }catch(e){
+  if(e.data&&e.data.photo_description!==undefined)$("res").innerHTML=`<div class="res no"><h4>Обращение не принято</h4><p>Фото не соответствует описанию. На снимке: ${esc(e.data.photo_description||"не относится к проблеме")}.</p><p>Замените фото на снимок, где видна проблема. Если сфотографировать невозможно, удалите фото и отметьте «Экстренный случай».</p></div>`;
+  fail(e.message||"Ошибка сети, повторите.")}
+ finally{busy=false;$("go").disabled=false;$("go").textContent="Отправить обращение"}};
+if(S)start();
+</script>
+</body>
+</html>

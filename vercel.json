@@ -1,0 +1,10 @@
+{
+  "functions": { "api/*.js": { "maxDuration": 30 } },
+  "rewrites": [
+    { "source": "/", "has": [{ "type": "host", "value": "^dispatch\\..*$" }], "destination": "/dispatcher.html" },
+    { "source": "/dispatcher", "destination": "/dispatcher.html" }
+  ],
+  "headers": [
+    { "source": "/api/(.*)", "headers": [{ "key": "Cache-Control", "value": "no-store" }] }
+  ]
+}
